@@ -37,8 +37,7 @@
   // ===== ÂM THANH, PHÁT ÂM TIẾNG ANH & GIỌNG CHỊ GOOGLE =====
   let audioCtx = null;
 
-  function speakEnglish(text) {
-    if (!text) return;
+  function speakEnglishFallback(text) {
     try {
       if (!("speechSynthesis" in window)) return;
       if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
@@ -63,6 +62,26 @@
     } catch (_) {}
   }
 
+  function speakEnglish(text) {
+    if (!text) return;
+    const slug = text
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    try {
+      if (currentVoiceAudio) {
+        currentVoiceAudio.pause();
+        currentVoiceAudio.currentTime = 0;
+      }
+      const audio = new Audio(`audio/en/${slug}.mp3`);
+      currentVoiceAudio = audio;
+      audio.play().catch(() => speakEnglishFallback(text));
+    } catch (_) {
+      speakEnglishFallback(text);
+    }
+  }
+
   const VOICE_FILES = {
     good: "audio/good.mp3",
     wrong: "audio/wrong.mp3",
@@ -79,7 +98,12 @@
       }
       const audio = new Audio(VOICE_FILES[key]);
       currentVoiceAudio = audio;
-      audio.play().catch(() => {});
+      audio.play().catch(() => {
+        // Thử lại ở thư mục gốc nếu chưa nằm trong thư mục audio/
+        const alt = new Audio(key + ".mp3");
+        currentVoiceAudio = alt;
+        alt.play().catch(() => {});
+      });
     } catch (_) {}
   }
 
